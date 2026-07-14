@@ -6,8 +6,11 @@ import JsonFileStore from './JsonFileStore.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Carpeta de datos (configurable con DATA_DIR, útil para aislar los tests)
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+
 // Archivo JSON donde se persisten los servicios
-const RUTA_ARCHIVO = path.join(__dirname, '..', 'data', 'services.json');
+const RUTA_ARCHIVO = path.join(DATA_DIR, 'services.json');
 
 // El DAO lee y escribe directamente en el archivo JSON de servicios. No conoce
 // reglas de negocio: solo expone operaciones de acceso a datos.

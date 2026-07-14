@@ -157,6 +157,19 @@ curl -X POST http://localhost:8080/api/bookings/1/services/2
 curl http://localhost:8080/api/bookings/1
 ```
 
+## Pruebas automatizadas
+
+El proyecto incluye una suite de tests de integración sobre los endpoints, escrita con el
+runner nativo de Node (`node:test`) y **supertest**, que cubre casos de éxito y de error de
+cada ruta (200/201/400/404, filtros, id autogenerado, inmutabilidad del id, `quantity`, etc.).
+
+```bash
+pnpm test
+```
+
+Los tests corren sobre una carpeta de datos temporal (variable `DATA_DIR`, leída por la capa
+DAO), por lo que **no modifican** los archivos JSON del proyecto.
+
 ## Estructura del proyecto
 
 ```
