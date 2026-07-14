@@ -1,6 +1,10 @@
 import bookingsService from '../services/bookings.service.js';
 import { ValidationError, NotFoundError } from '../utils/errors.util.js';
-import { responderErrorInterno } from '../utils/responses.util.js';
+import {
+  responderOk,
+  responderError,
+  responderErrorInterno,
+} from '../utils/responses.util.js';
 
 // El controller recibe la request, delega la lógica en el service y arma la
 // response. No accede a la persistencia ni contiene reglas de negocio.
@@ -9,10 +13,10 @@ import { responderErrorInterno } from '../utils/responses.util.js';
 export async function createBooking(req, res) {
   try {
     const nueva = await bookingsService.createBooking(req.body);
-    res.status(201).json({ status: 'success', payload: nueva });
+    responderOk(res, nueva, 201);
   } catch (error) {
     if (error instanceof ValidationError) {
-      return res.status(400).json({ status: 'error', error: error.message });
+      return responderError(res, 400, error.message);
     }
     responderErrorInterno(res, error);
   }
@@ -24,12 +28,10 @@ export async function getBookingById(req, res) {
     const booking = await bookingsService.getBookingById(req.params.bid);
 
     if (!booking) {
-      return res
-        .status(404)
-        .json({ status: 'error', error: 'Reserva no encontrada' });
+      return responderError(res, 404, 'Reserva no encontrada');
     }
 
-    res.status(200).json({ status: 'success', payload: booking });
+    responderOk(res, booking);
   } catch (error) {
     responderErrorInterno(res, error);
   }
@@ -45,15 +47,13 @@ export async function addServiceToBooking(req, res) {
     const booking = await bookingsService.addServiceToBooking(bid, sid);
 
     if (!booking) {
-      return res
-        .status(404)
-        .json({ status: 'error', error: 'Reserva no encontrada' });
+      return responderError(res, 404, 'Reserva no encontrada');
     }
 
-    res.status(200).json({ status: 'success', payload: booking });
+    responderOk(res, booking);
   } catch (error) {
     if (error instanceof NotFoundError) {
-      return res.status(404).json({ status: 'error', error: error.message });
+      return responderError(res, 404, error.message);
     }
     responderErrorInterno(res, error);
   }

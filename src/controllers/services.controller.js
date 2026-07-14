@@ -1,31 +1,22 @@
 import servicesService from '../services/services.service.js';
 import { ValidationError } from '../utils/errors.util.js';
-import { responderErrorInterno } from '../utils/responses.util.js';
+import {
+  responderOk,
+  responderError,
+  responderErrorInterno,
+} from '../utils/responses.util.js';
 
 // El controller recibe la request, delega la lógica en el service y arma la
 // response. No accede a la persistencia ni contiene reglas de negocio.
 
-// GET /api/services -> todos los servicios, con filtros opcionales por query params
+// GET /api/services -> servicios, con filtros opcionales por query params.
+// El controller solo lee la query y delega el filtrado al service.
 // Ejemplos: /api/services?category=Talleres  |  /api/services?available=true
 export async function getServices(req, res) {
   try {
-    let services = await servicesService.getServices();
     const { category, available } = req.query;
-
-    // Solo se filtra si el query param llega como texto simple (no repetido)
-    if (typeof category === 'string') {
-      services = services.filter(
-        (s) => s.category.toLowerCase() === category.toLowerCase()
-      );
-    }
-
-    // Solo se aplica el filtro si el valor es 'true' o 'false'; otros se ignoran
-    if (available === 'true' || available === 'false') {
-      const disponible = available === 'true';
-      services = services.filter((s) => s.available === disponible);
-    }
-
-    res.status(200).json({ status: 'success', payload: services });
+    const services = await servicesService.getServices({ category, available });
+    responderOk(res, services);
   } catch (error) {
     responderErrorInterno(res, error);
   }
@@ -37,12 +28,10 @@ export async function getServiceById(req, res) {
     const service = await servicesService.getServiceById(req.params.sid);
 
     if (!service) {
-      return res
-        .status(404)
-        .json({ status: 'error', error: 'Servicio no encontrado' });
+      return responderError(res, 404, 'Servicio no encontrado');
     }
 
-    res.status(200).json({ status: 'success', payload: service });
+    responderOk(res, service);
   } catch (error) {
     responderErrorInterno(res, error);
   }
@@ -52,10 +41,10 @@ export async function getServiceById(req, res) {
 export async function createService(req, res) {
   try {
     const nuevo = await servicesService.createService(req.body);
-    res.status(201).json({ status: 'success', payload: nuevo });
+    responderOk(res, nuevo, 201);
   } catch (error) {
     if (error instanceof ValidationError) {
-      return res.status(400).json({ status: 'error', error: error.message });
+      return responderError(res, 400, error.message);
     }
     responderErrorInterno(res, error);
   }
@@ -70,15 +59,13 @@ export async function updateService(req, res) {
     );
 
     if (!actualizado) {
-      return res
-        .status(404)
-        .json({ status: 'error', error: 'Servicio no encontrado' });
+      return responderError(res, 404, 'Servicio no encontrado');
     }
 
-    res.status(200).json({ status: 'success', payload: actualizado });
+    responderOk(res, actualizado);
   } catch (error) {
     if (error instanceof ValidationError) {
-      return res.status(400).json({ status: 'error', error: error.message });
+      return responderError(res, 400, error.message);
     }
     responderErrorInterno(res, error);
   }
@@ -90,12 +77,10 @@ export async function deleteService(req, res) {
     const eliminado = await servicesService.deleteService(req.params.sid);
 
     if (!eliminado) {
-      return res
-        .status(404)
-        .json({ status: 'error', error: 'Servicio no encontrado' });
+      return responderError(res, 404, 'Servicio no encontrado');
     }
 
-    res.status(200).json({ status: 'success', payload: eliminado });
+    responderOk(res, eliminado);
   } catch (error) {
     responderErrorInterno(res, error);
   }

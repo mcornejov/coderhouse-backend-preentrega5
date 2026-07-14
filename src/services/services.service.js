@@ -75,9 +75,27 @@ class ServicesService {
     }
   }
 
-  // Devuelve todos los servicios
-  getServices() {
-    return this.repository.getAll();
+  // Devuelve los servicios, aplicando filtros opcionales por categoría y
+  // disponibilidad. El filtrado es una regla de datos, por eso vive en el service
+  // y no en el controller.
+  async getServices(filtros = {}) {
+    let services = await this.repository.getAll();
+    const { category, available } = filtros;
+
+    // Categoría: coincidencia exacta sin distinguir mayúsculas. Se ignora si
+    // llega vacía o solo con espacios, para no ocultar el catálogo.
+    if (typeof category === 'string' && category.trim() !== '') {
+      const objetivo = category.trim().toLowerCase();
+      services = services.filter((s) => s.category.toLowerCase() === objetivo);
+    }
+
+    // Disponibilidad: solo se aplica si el valor es 'true' o 'false'
+    if (available === 'true' || available === 'false') {
+      const disponible = available === 'true';
+      services = services.filter((s) => s.available === disponible);
+    }
+
+    return services;
   }
 
   // Devuelve un servicio por id, o null si no existe

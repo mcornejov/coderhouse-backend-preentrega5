@@ -18,6 +18,7 @@
   ],
   "author": "mcornejov",
   "license": "ISC",
+  "packageManager": "pnpm@11.0.9",
   "engines": {
     "node": ">=18"
   },

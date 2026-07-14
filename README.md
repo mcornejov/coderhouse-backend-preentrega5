@@ -56,7 +56,7 @@ pnpm install
 
 ## Variables de entorno
 
-Crea un archivo `.env` en la raíz tomando como referencia `.env.example`:
+Crea un archivo `.env` en la raíz tomando como referencia `.env.example` (`cp .env.example .env`):
 
 ```bash
 PORT=8080
@@ -67,9 +67,10 @@ NODE_ENV=development
 |------------|------------------------------------|---------------|
 | `PORT`     | Puerto en el que escucha el server | `8080`        |
 | `NODE_ENV` | Entorno de ejecución               | `development` |
+| `DATA_DIR` | Carpeta de datos (opcional; por defecto `src/data`). Útil para aislar los tests. | `src/data` |
 
-Si falta una variable obligatoria, la app no inicia y avisa con un mensaje claro
-(patrón Fail-Fast). El `.env` **no** se sube al repositorio.
+`PORT` y `NODE_ENV` son obligatorias: si falta alguna, la app no inicia y avisa con un
+mensaje claro (patrón Fail-Fast). El `.env` **no** se sube al repositorio.
 
 ## Ejecución
 

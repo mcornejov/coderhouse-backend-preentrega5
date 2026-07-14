@@ -182,3 +182,99 @@ test('POST asociar a reserva inexistente responde 404', async () => {
   const res = await request(app).post('/api/bookings/9999/services/2');
   assert.equal(res.status, 404);
 });
+
+// --- Cobertura adicional ---
+
+test('GET /api/bookings/:bid devuelve una reserva existente', async () => {
+  const reserva = await request(app).post('/api/bookings').send({
+    clientName: 'Valentina Núñez',
+    clientEmail: 'vale@example.cl',
+    date: '2026-08-10',
+    time: '09:30',
+  });
+  const bid = reserva.body.payload.id;
+  const res = await request(app).get(`/api/bookings/${bid}`);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.payload.id, bid);
+  assert.equal(res.body.payload.clientName, 'Valentina Núñez');
+});
+
+test('GET /api/bookings/:bid responde 404 si no existe', async () => {
+  const res = await request(app).get('/api/bookings/9999');
+  assert.equal(res.status, 404);
+  assert.equal(res.body.status, 'error');
+});
+
+test('DELETE /api/services/:sid responde 404 si no existe', async () => {
+  const res = await request(app).delete('/api/services/9999');
+  assert.equal(res.status, 404);
+});
+
+test('GET /api/services?available=true filtra por disponibilidad', async () => {
+  const res = await request(app).get('/api/services?available=true');
+  assert.equal(res.status, 200);
+  assert.ok(res.body.payload.every((s) => s.available === true));
+});
+
+test('GET /api/services?category= (vacío) devuelve el catálogo completo', async () => {
+  const res = await request(app).get('/api/services?category=');
+  assert.equal(res.status, 200);
+  assert.ok(res.body.payload.length >= 3);
+});
+
+test('POST /api/services descarta campos desconocidos (whitelist)', async () => {
+  const res = await request(app)
+    .post('/api/services')
+    .send({
+      name: 'Con extra',
+      description: 'trae un campo secreto',
+      duration: 30,
+      price: 5000,
+      category: 'Experiencias',
+      available: true,
+      secreto: 'no debería persistirse',
+    });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.payload.secreto, undefined);
+});
+
+test('POST /api/bookings ignora un status arbitrario y usa pending', async () => {
+  const res = await request(app).post('/api/bookings').send({
+    clientName: 'Tomás Vera',
+    clientEmail: 'tomas@example.cl',
+    date: '2026-08-11',
+    time: '15:00',
+    status: 'estado-inventado',
+  });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.payload.status, 'pending');
+});
+
+test('POST asociar dos servicios distintos suma dos ítems', async () => {
+  const reserva = await request(app).post('/api/bookings').send({
+    clientName: 'Josefa Lagos',
+    clientEmail: 'jose@example.cl',
+    date: '2026-08-12',
+    time: '17:00',
+  });
+  const bid = reserva.body.payload.id;
+  await request(app).post(`/api/bookings/${bid}/services/1`);
+  const res = await request(app).post(`/api/bookings/${bid}/services/2`);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.payload.services.length, 2);
+});
+
+test('Body JSON mal formado responde 400', async () => {
+  const res = await request(app)
+    .post('/api/services')
+    .set('Content-Type', 'application/json')
+    .send('{ esto no es json valido ');
+  assert.equal(res.status, 400);
+  assert.equal(res.body.status, 'error');
+});
+
+test('Ruta inexistente responde 404', async () => {
+  const res = await request(app).get('/no/existe');
+  assert.equal(res.status, 404);
+  assert.equal(res.body.status, 'error');
+});
